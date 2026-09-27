@@ -18,10 +18,9 @@ able to answer, with running code and tests, every question in
 
 ## Status
 
-**Week 5 done. Next: week 6 (ship).** Every run is traced (OpenTelemetry spans on the HTTP
-request, graph nodes, and tool calls) and billed on an in-process cost ledger. Golden evals
-and a CI gate sit next to the unit tests. LangSmith and OTLP export are opt-in. Docker and
-a thin UI are next.
+**Week 6 done.** The project ships: Docker image, a thin comparison desk at `/`, an
+offline load test, and a go / no-go gate (`make ship`). Every run is still traced and
+billed. Golden evals sit next to the unit tests. LangSmith and OTLP export stay opt-in.
 
 ## Quick start
 
@@ -30,6 +29,8 @@ uv sync
 make install                # also installs git hooks that block secrets on commit/push
 uv run pytest -q
 make eval                   # golden dataset + CI score gate
+make load                   # offline concurrent fixture load
+make ship                   # pytest + readiness + load + evals + Docker checks
 make run                    # offline placeholder tools
 EVIDENCEGRAPH_TOOL_MODE=replay make run   # offline, recorded real pages
 make run-live               # live web + local model (needs `ollama pull llama3.1:8b`)
@@ -49,8 +50,15 @@ that look like API keys. `make secrets-check` scans every tracked file the same 
 ```bash
 # .env must set EVIDENCEGRAPH_JWT_SECRET (see .env.example). Then:
 TOKEN=$(uv run python -m evidence_graph.auth --user local --role researcher)
+open http://localhost:8000          # paste the token, run a comparison
 curl -s -X POST localhost:8000/v1/comparisons \
   -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' -d '{}'
+```
+
+```bash
+export EVIDENCEGRAPH_JWT_SECRET=changeme
+docker compose up --build
+docker compose exec api python -m evidence_graph.auth --user local --role researcher
 ```
 
 ## How it works
@@ -83,6 +91,8 @@ src/evidence_graph/
   graph/        LangGraph: builder + nodes. Owns reasoning. policies.py = deadlines and budgets.
   obs/          OpenTelemetry spans, cost ledger, optional LangSmith.
   evals/        Golden cases, graders, CI gate. `python -m evidence_graph.evals`.
+  ship/         Offline load test + go / no-go. `python -m evidence_graph.ship`.
+  ui/           Thin comparison desk, served at `/`.
   tools/        Tool contract, allowlist, registry, search, fetch, extract. Owns the web.
   llm/          Model interface + Ollama. Used only by tools.
   state/        Pydantic models + graph state. The shared contract.
@@ -114,6 +124,7 @@ These notes live in a local, untracked `docs/` folder and are not part of the re
 | [09-observability](docs/09-observability.md) | Tracing, tokens, latency, cost |
 | [10-evaluation](docs/10-evaluation.md) | Tests vs evals, goldens, CI gates |
 | [11-stack](docs/11-stack.md) | FastAPI, uv, pytest, ruff, pydantic-settings |
+| [12-ship](docs/12-ship.md) | Docker, UI, load test, runbook, go / no-go |
 
 Every technology in these docs answers four questions: **What is it? Why do we need it? What
 problem does it solve? What happens if we don't use it?**

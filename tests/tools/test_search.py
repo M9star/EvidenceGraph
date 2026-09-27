@@ -34,6 +34,63 @@ def test_tavily_restricts_the_query_to_the_country_allowlist():
     assert [hit.url for hit in hits] == ["https://www.gov.uk/grant"]
 
 
+def test_tavily_drops_pdf_hits():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"url": "https://www.gov.uk/grant.pdf", "title": "PDF"},
+                    {"url": "https://www.gov.uk/grant", "title": "HTML"},
+                ]
+            },
+        )
+
+    hits = tavily(handler).search("grant", CountryCode.UK)
+
+    assert [hit.url for hit in hits] == ["https://www.gov.uk/grant"]
+
+
+def test_tavily_falls_back_to_seeds_when_hits_are_off_the_allowlist():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"results": [{"url": "https://motoringmojo.com/ev", "title": "Blog"}]},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    search = TavilySearch(
+        "tvly-test",
+        allowlists(),
+        client=client,
+        fallback_urls={CountryCode.UK: ("https://www.gov.uk/cars",)},
+    )
+
+    assert [hit.url for hit in search.search("grant", CountryCode.UK)] == [
+        "https://www.gov.uk/cars"
+    ]
+
+
+def test_tavily_falls_back_to_seed_html_when_every_hit_is_a_pdf():
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            json={"results": [{"url": "https://www.gov.uk/grant.pdf", "title": "PDF"}]},
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    search = TavilySearch(
+        "tvly-test",
+        allowlists(),
+        client=client,
+        fallback_urls={CountryCode.UK: ("https://www.gov.uk/cars",)},
+    )
+
+    assert [hit.url for hit in search.search("grant", CountryCode.UK)] == [
+        "https://www.gov.uk/cars"
+    ]
+
+
 def test_tavily_errors_become_tool_unavailable():
     with pytest.raises(ToolUnavailableError):
         tavily(lambda request: httpx.Response(500)).search("grant", CountryCode.UK)

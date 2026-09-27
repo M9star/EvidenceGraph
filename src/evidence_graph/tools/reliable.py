@@ -11,6 +11,7 @@ from evidence_graph.tools.base import (
     ResearchToolkit,
     SearchHit,
     ToolError,
+    ToolPermanentError,
     ToolPolicyError,
     ToolUnavailableError,
 )
@@ -79,22 +80,31 @@ class ReliableToolkit:
     def extract(
         self, page: FetchedPage, country: CountryCode, feedback: str | None = None
     ) -> list[IncentiveRecord]:
-        return self._call(country, lambda: self._inner.extract(page, country, feedback))
+        return self._call(
+            country,
+            lambda: self._inner.extract(page, country, feedback),
+            timeout_s=self._policy.extract_timeout_s,
+        )
 
     def hydrate(self, page: FetchedPage) -> FetchedPage:
         hydrate = getattr(self._inner, "hydrate", None)
         return hydrate(page) if hydrate else page
 
-    def _call(self, country: CountryCode, fn: Callable[[], T]) -> T:
+    def _call(
+        self,
+        country: CountryCode,
+        fn: Callable[[], T],
+        *,
+        timeout_s: float | None = None,
+    ) -> T:
         self._charge(country)
-        timeout_s = self._remaining_tool_timeout(country)
         delay = self._policy.retry_backoff_s
         last: ToolUnavailableError | None = None
         attempts = self._policy.max_retries + 1
         for attempt in range(attempts):
             try:
-                return self._invoke(fn, timeout_s)
-            except ToolPolicyError:
+                return self._invoke(fn, self._remaining_tool_timeout(country, cap=timeout_s))
+            except (ToolPolicyError, ToolPermanentError):
                 raise
             except ToolUnavailableError as exc:
                 last = exc
@@ -132,9 +142,9 @@ class ReliableToolkit:
                 )
             self._calls[country] = used + 1
 
-    def _remaining_tool_timeout(self, country: CountryCode) -> float:
+    def _remaining_tool_timeout(self, country: CountryCode, *, cap: float | None = None) -> float:
         now = self._clock()
-        remaining = [self._policy.tool_timeout_s]
+        remaining = [self._policy.tool_timeout_s if cap is None else cap]
         with self._lock:
             country_deadline = self._country_deadline.get(country)
         if country_deadline is not None:

@@ -61,3 +61,9 @@ class Settings(BaseSettings):
     prompt_token_usd: float = Field(default=0.0, ge=0)
     completion_token_usd: float = Field(default=0.0, ge=0)
     eval_facts_min: float = Field(default=0.8, ge=0, le=1)
+
+    # Week 6 ship. Load test is offline (fixture toolkit) and is a go / no-go input.
+    load_requests: int = Field(default=12, ge=1, le=200)
+    load_concurrency: int = Field(default=4, ge=1, le=32)
+    load_p95_s: float = Field(default=8.0, gt=0)
+    load_error_rate_max: float = Field(default=0.0, ge=0, le=1)

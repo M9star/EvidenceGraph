@@ -18,6 +18,10 @@ class ToolUnavailableError(ToolError):
     pass
 
 
+class ToolPermanentError(ToolError):
+    """A page or host will not become usable if we retry (403, PDF, 404)."""
+
+
 class SearchHit(BaseModel):
     url: str
     title: str

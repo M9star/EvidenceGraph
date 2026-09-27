@@ -28,6 +28,7 @@ def build_search(
         allowlists=allowlists(profiles),
         max_results=settings.search_max_results,
         timeout_s=settings.fetch_timeout_s,
+        fallback_urls=seed_urls(profiles),
     )
 
 

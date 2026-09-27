@@ -42,6 +42,16 @@ def test_repeated_urls_are_fetched_once(settings, query):
     assert inner.fetches == 1
 
 
+def test_live_policy_gives_extract_room_for_the_local_model(settings):
+    live = settings.model_copy(update={"tool_mode": "live", "model_timeout_s": 180})
+    policy = ReliabilityPolicy.from_settings(live)
+
+    assert policy.extract_timeout_s == 180
+    assert policy.country_timeout_s >= 180
+    assert policy.run_timeout_s >= policy.country_timeout_s
+    assert policy.tool_timeout_s == settings.tool_timeout_s
+
+
 def test_slow_country_degrades_instead_of_hanging(settings, query):
     tight = settings.model_copy(update={"tool_timeout_s": 0.01, "tool_retries": 0})
     graph = build_graph(SlowSearchToolkit(), tight, policy=ReliabilityPolicy.from_settings(tight))

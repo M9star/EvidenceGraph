@@ -7,7 +7,12 @@ from urllib.parse import urljoin
 import httpx
 
 from evidence_graph.state.models import CountryCode
-from evidence_graph.tools.base import FetchedPage, ToolPolicyError, ToolUnavailableError
+from evidence_graph.tools.base import (
+    FetchedPage,
+    ToolPermanentError,
+    ToolPolicyError,
+    ToolUnavailableError,
+)
 from evidence_graph.tools.policy import is_allowed
 
 ALLOWED_CONTENT_TYPES = frozenset({"text/html", "application/xhtml+xml", "text/plain"})
@@ -119,10 +124,13 @@ class HttpFetcher:
 
     def _read(self, url: str, response: httpx.Response) -> FetchedPage:
         if response.status_code != 200:
-            raise ToolUnavailableError(f"fetch {url}: HTTP {response.status_code}")
+            error = f"fetch {url}: HTTP {response.status_code}"
+            if 400 <= response.status_code < 500 and response.status_code != 429:
+                raise ToolPermanentError(error)
+            raise ToolUnavailableError(error)
         content_type = response.headers.get("content-type", "").split(";")[0].strip().lower()
         if content_type not in ALLOWED_CONTENT_TYPES:
-            raise ToolUnavailableError(f"fetch {url}: unsupported content type {content_type!r}")
+            raise ToolPermanentError(f"fetch {url}: unsupported content type {content_type!r}")
 
         body = bytearray()
         for chunk in response.iter_bytes():

@@ -83,7 +83,7 @@ def invoke_comparison(
     ledger: CostLedger | None = None,
 ) -> tuple[Comparison, CostLedger]:
     configure_tracing(settings)
-    deadline = time.monotonic() + settings.run_timeout_s
+    deadline = time.monotonic() + ReliabilityPolicy.from_settings(settings).run_timeout_s
     run_id = run_id or str(uuid4())
     ledger = ledger or getattr(graph, "ledger", None) or CostLedger.from_settings(settings)
     ledger.start(user_id=user_id, thread_id=thread_id, run_id=run_id)

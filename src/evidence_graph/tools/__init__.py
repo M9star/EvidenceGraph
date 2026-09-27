@@ -3,6 +3,7 @@ from evidence_graph.tools.base import (
     ResearchToolkit,
     SearchHit,
     ToolError,
+    ToolPermanentError,
     ToolPolicyError,
     ToolUnavailableError,
 )
@@ -17,6 +18,7 @@ __all__ = [
     "ResearchToolkit",
     "SearchHit",
     "ToolError",
+    "ToolPermanentError",
     "ToolPolicyError",
     "ToolUnavailableError",
     "fingerprint_url",

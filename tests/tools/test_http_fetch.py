@@ -2,7 +2,7 @@ import httpx
 import pytest
 
 from evidence_graph.state import CountryCode
-from evidence_graph.tools import ToolPolicyError, ToolUnavailableError
+from evidence_graph.tools import ToolPermanentError, ToolPolicyError, ToolUnavailableError
 from evidence_graph.tools.http_fetch import HttpFetcher, html_to_text
 from evidence_graph.use_cases.ev_incentives import allowlists
 
@@ -67,15 +67,19 @@ def test_redirect_loops_are_bounded():
 
 
 @pytest.mark.parametrize(
-    ("response", "message"),
+    ("response", "error", "message"),
     [
-        (html(status=403), "HTTP 403"),
-        (httpx.Response(200, content=b"%PDF", headers={"content-type": "application/pdf"}), "type"),
-        (html(body="x" * 20_000), "larger than"),
+        (html(status=403), ToolPermanentError, "HTTP 403"),
+        (
+            httpx.Response(200, content=b"%PDF", headers={"content-type": "application/pdf"}),
+            ToolPermanentError,
+            "type",
+        ),
+        (html(body="x" * 20_000), ToolUnavailableError, "larger than"),
     ],
 )
-def test_unusable_responses_raise_tool_unavailable(response, message):
-    with pytest.raises(ToolUnavailableError, match=message):
+def test_unusable_responses_raise_the_matching_tool_error(response, error, message):
+    with pytest.raises(error, match=message):
         fetcher(lambda request: response, max_bytes=10_000).fetch(
             "https://www.gov.uk/page", CountryCode.UK
         )

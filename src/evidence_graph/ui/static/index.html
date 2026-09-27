@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EvidenceGraph — cited comparison desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@144,500;144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --hall: #b8c4be;
+      --hall-deep: #9aa89f;
+      --counter: #2a3431;
+      --counter-ink: #d7ddd8;
+      --permit: #efe6d2;
+      --permit-edge: #d8ccb0;
+      --carbon: #1a221f;
+      --stamp: #8f2424;
+      --stamp-ink: #f3d6d2;
+      --tab: #3d5a54;
+      --copper: #9a6b32;
+      --ok: #2f4a44;
+      --warn: #8a4b12;
+      --rule: #c4bba0;
+      --focus: #1c4d44;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Source Sans 3", sans-serif;
+      color: var(--carbon);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #c9d2cb 0%, transparent 50%),
+        repeating-linear-gradient(90deg, transparent 0 46px, rgba(42, 52, 49, 0.04) 46px 47px),
+        var(--hall);
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .mast {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 1.5rem;
+      padding: 1.4rem 1.6rem 1rem;
+      border-bottom: 1px solid rgba(26, 34, 31, 0.18);
+    }
+    .wordmark {
+      font-family: Fraunces, serif;
+      font-optical-sizing: none;
+      font-size: clamp(1.8rem, 3vw, 2.6rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 0.95;
+      margin: 0;
+    }
+    .wordmark span {
+      display: block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--tab);
+      margin-top: 0.4rem;
+    }
+    .desk-meta {
+      text-align: right;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+      color: var(--tab);
+    }
+    .desk-meta strong { color: var(--carbon); font-weight: 500; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(16rem, 20rem) 1fr;
+      gap: 1.2rem;
+      padding: 1.2rem 1.6rem 2rem;
+      align-items: start;
+    }
+
+    .rail, .permit {
+      background: var(--permit);
+      border: 1px solid var(--permit-edge);
+      box-shadow: 0 10px 0 -6px rgba(26, 34, 31, 0.08);
+    }
+    .rail { padding: 1rem 1rem 1.15rem; }
+    .rail h2, .results-head h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.72rem;
+      font-family: "IBM Plex Mono", monospace;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--tab);
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      margin: 0.7rem 0 0.28rem;
+    }
+    input[type="password"], input[type="text"], textarea {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px dashed var(--copper);
+      background: transparent;
+      padding: 0.35rem 0;
+      color: var(--carbon);
+    }
+    textarea { min-height: 6.2rem; resize: vertical; line-height: 1.4; }
+    .countries {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem 0.6rem;
+      margin: 0.45rem 0 0.8rem;
+    }
+    .countries label {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+      margin: 0;
+      font-weight: 400;
+    }
+    .run {
+      width: 100%;
+      margin-top: 0.6rem;
+      background: var(--counter);
+      color: var(--counter-ink);
+      border: 0;
+      padding: 0.7rem 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .run:disabled { opacity: 0.55; cursor: wait; }
+    .hint {
+      margin: 0.7rem 0 0;
+      font-size: 0.78rem;
+      color: #3b4743;
+      line-height: 1.4;
+    }
+    .hint code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.72rem;
+    }
+    .threads { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+    .threads button {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-top: 1px dotted var(--rule);
+      padding: 0.45rem 0;
+      color: var(--carbon);
+    }
+    .threads small {
+      display: block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      color: var(--tab);
+    }
+
+    .results-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: baseline;
+      margin-bottom: 0.8rem;
+    }
+    .run-meta {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.7rem;
+      color: var(--tab);
+    }
+    .banner {
+      padding: 0.7rem 0.8rem;
+      margin-bottom: 0.8rem;
+      border-left: 4px solid var(--stamp);
+      background: #ead8c4;
+      font-size: 0.92rem;
+    }
+    .empty {
+      padding: 2.4rem 1.4rem;
+      border: 1px dashed var(--tab);
+      color: #3b4743;
+      background: rgba(239, 230, 210, 0.45);
+    }
+    .empty strong { display: block; font-family: Fraunces, serif; font-size: 1.4rem; margin-bottom: 0.4rem; }
+
+    .permits {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .permit {
+      position: relative;
+      min-height: 16rem;
+      padding: 1.1rem 1rem 0.7rem;
+      overflow: hidden;
+    }
+    .permit::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 -10px;
+      height: 18px;
+      background:
+        radial-gradient(circle at 10px 0, var(--hall) 7px, transparent 8px) 0 0 / 20px 18px;
+    }
+    .stamp {
+      position: absolute;
+      top: 0.7rem;
+      right: 0.7rem;
+      width: 4.4rem;
+      height: 4.4rem;
+      border: 3px solid var(--stamp);
+      border-radius: 50%;
+      color: var(--stamp);
+      display: grid;
+      place-content: center;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      transform: rotate(12deg);
+      opacity: 0.88;
+      background: rgba(143, 36, 36, 0.05);
+    }
+    .permit h3 {
+      margin: 0 5.2rem 0.2rem 0;
+      font-family: Fraunces, serif;
+      font-size: 1.45rem;
+      font-weight: 500;
+    }
+    .status {
+      display: inline-block;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.12rem 0.35rem;
+      background: var(--ok);
+      color: #eef3f0;
+      margin-bottom: 0.7rem;
+    }
+    .status.bad { background: var(--stamp); }
+    .incentive + .incentive { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--rule); }
+    .incentive h4 { margin: 0 0 0.2rem; font-size: 1rem; }
+    .incentive p { margin: 0.15rem 0; font-size: 0.92rem; }
+    .elig { margin: 0.25rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; }
+    .warns { margin: 0.5rem 0 0; color: var(--warn); font-size: 0.84rem; }
+    .cites {
+      margin-top: 1rem;
+      padding-top: 0.65rem;
+      border-top: 2px dashed var(--copper);
+    }
+    .cites a {
+      display: block;
+      color: var(--tab);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.68rem;
+      line-height: 1.45;
+      word-break: break-all;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 2px;
+    }
+    .quote { font-size: 0.84rem; font-style: italic; color: #33403b; margin: 0.25rem 0 0.45rem; }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .permits { grid-template-columns: 1fr; }
+      .mast { flex-direction: column; align-items: flex-start; }
+      .desk-meta { text-align: left; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="mast">
+    <h1 class="wordmark">EvidenceGraph<span>cited comparison desk</span></h1>
+    <div class="desk-meta">
+      mode <strong id="tool-mode">…</strong><br>
+      version <strong id="version">…</strong>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="rail">
+      <h2>Counter</h2>
+      <label for="token">Researcher token</label>
+      <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="paste a JWT">
+
+      <label for="query">Question</label>
+      <textarea id="query">Compare the latest EV incentives available in France, Germany, the UK, and India. Extract eligibility rules and benefits from official sources, with citations.</textarea>
+
+      <label>Countries</label>
+      <div class="countries" id="countries">
+        <label><input type="checkbox" value="FR" checked> France</label>
+        <label><input type="checkbox" value="DE" checked> Germany</label>
+        <label><input type="checkbox" value="UK" checked> United Kingdom</label>
+        <label><input type="checkbox" value="IN" checked> India</label>
+      </div>
+
+      <label for="thread">Resume thread (optional)</label>
+      <input id="thread" type="text" autocomplete="off" placeholder="leave blank for a new run">
+
+      <button class="run" id="run" type="button">Run comparison</button>
+      <p class="hint">Mint a token with <code>python -m evidence_graph.auth --user local --role researcher</code>. The desk never issues production tokens.</p>
+
+      <h2 style="margin-top:1.2rem">Your threads</h2>
+      <ul class="threads" id="threads"></ul>
+    </aside>
+
+    <section>
+      <div class="results-head">
+        <h2>Permits</h2>
+        <div class="run-meta" id="run-meta"></div>
+      </div>
+      <div id="banner" hidden class="banner"></div>
+      <div id="board">
+        <div class="empty">
+          <strong>No comparison yet.</strong>
+          Paste a researcher token and run one to fill the four country permits.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const names = { FR: "France", DE: "Germany", UK: "United Kingdom", IN: "India" };
+
+    const tokenEl = $("token");
+    tokenEl.value = sessionStorage.getItem("eg.token") || "";
+    tokenEl.addEventListener("change", () => {
+      sessionStorage.setItem("eg.token", tokenEl.value.trim());
+      loadThreads();
+    });
+
+    async function ready() {
+      try {
+        const r = await fetch("/ready");
+        const body = await r.json();
+        $("tool-mode").textContent = body.tool_mode || "unknown";
+        $("version").textContent = body.version || "unknown";
+      } catch {
+        $("tool-mode").textContent = "unreachable";
+        $("version").textContent = "—";
+      }
+    }
+
+    function headers() {
+      const token = tokenEl.value.trim();
+      return token ? { Authorization: "Bearer " + token, "content-type": "application/json" } : { "content-type": "application/json" };
+    }
+
+    function selectedCountries() {
+      return [...document.querySelectorAll("#countries input:checked")].map((el) => el.value);
+    }
+
+    function showBanner(text) {
+      const el = $("banner");
+      el.hidden = !text;
+      el.textContent = text || "";
+    }
+
+    function explain(status, detail) {
+      if (status === 401) return "Token rejected. Paste a valid researcher JWT.";
+      if (status === 403) return "Researcher role required.";
+      if (status === 429) return "Daily quota used. Try again tomorrow.";
+      if (status === 404) return "Thread not found for this user.";
+      if (typeof detail === "string") return detail;
+      if (detail && detail.detail) return typeof detail.detail === "string" ? detail.detail : JSON.stringify(detail.detail);
+      return "Request failed (" + status + ").";
+    }
+
+    function renderComparison(body, requestId) {
+      const comparison = body.comparison || {};
+      const reports = comparison.reports || [];
+      $("thread").value = body.thread_id || "";
+      const run = body.run || {};
+      $("run-meta").textContent = [
+        run.latency_s != null ? run.latency_s.toFixed(2) + "s" : null,
+        run.tool_calls != null ? run.tool_calls + " tools" : null,
+        run.estimated_usd != null ? "$" + run.estimated_usd.toFixed(4) : null,
+        requestId ? "req " + requestId : null,
+        body.thread_id ? "thread " + body.thread_id.slice(0, 8) : null,
+      ].filter(Boolean).join(" · ");
+
+      if (!reports.length) {
+        $("board").innerHTML = '<div class="empty"><strong>No reports.</strong> The run returned no country permits.</div>';
+        return;
+      }
+
+      $("board").innerHTML = '<div class="permits">' + reports.map((report) => {
+        const ok = report.status === "ok";
+        const incentives = (report.incentives || []).map((item) => {
+          const cites = (item.citations || []).map((c) => {
+            const quote = c.quote ? '<p class="quote">“' + escapeHtml(c.quote) + '”</p>' : "";
+            return quote + '<a href="' + escapeAttr(c.url) + '" target="_blank" rel="noreferrer">' + escapeHtml(c.title || c.url) + "</a>";
+          }).join("");
+          const elig = (item.eligibility || []).map((rule) => "<li>" + escapeHtml(rule) + "</li>").join("");
+          return '<article class="incentive"><h4>' + escapeHtml(item.name) + "</h4><p>" +
+            escapeHtml(item.benefit) + "</p>" + (elig ? '<ul class="elig">' + elig + "</ul>" : "") +
+            (cites ? '<div class="cites">' + cites + "</div>" : "") + "</article>";
+        }).join("");
+        const warns = (report.warnings || []).concat(report.error ? [report.error] : []);
+        return '<article class="permit"><div class="stamp">' + escapeHtml(report.country) +
+          '</div><h3>' + escapeHtml(names[report.country] || report.country) +
+          '</h3><span class="status' + (ok ? "" : " bad") + '">' + escapeHtml(report.status) + "</span>" +
+          incentives +
+          (warns.length ? '<p class="warns">' + escapeHtml(warns.join(" · ")) + "</p>" : "") +
+          "</article>";
+      }).join("") + "</div>";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/`/g, "&#96;");
+    }
+
+    async function runComparison() {
+      const token = tokenEl.value.trim();
+      sessionStorage.setItem("eg.token", token);
+      if (!token) {
+        showBanner("Paste a researcher token before running.");
+        return;
+      }
+      const countries = selectedCountries();
+      if (!countries.length) {
+        showBanner("Pick at least one country.");
+        return;
+      }
+      const payload = { query: $("query").value.trim(), countries };
+      const thread = $("thread").value.trim();
+      if (thread) payload.thread_id = thread;
+
+      $("run").disabled = true;
+      showBanner(
+        "Running. Official pages are being fetched and extracted. Live mode can take a few minutes — this box stays until all selected countries finish."
+      );
+      $("board").innerHTML =
+        '<div class="empty"><strong>Researchers are out.</strong> The empty permits stay until the live run returns. Watch this banner, not a spinner.</div>';
+      try {
+        const r = await fetch("/v1/comparisons", { method: "POST", headers: headers(), body: JSON.stringify(payload) });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          showBanner(explain(r.status, body));
+          return;
+        }
+        renderComparison(body, r.headers.get("x-request-id"));
+        loadThreads();
+      } catch {
+        showBanner("API unreachable. Is the server running?");
+      } finally {
+        $("run").disabled = false;
+      }
+    }
+
+    async function loadThreads() {
+      const list = $("threads");
+      if (!tokenEl.value.trim()) {
+        list.innerHTML = "";
+        return;
+      }
+      try {
+        const r = await fetch("/v1/threads", { headers: headers() });
+        if (!r.ok) {
+          list.innerHTML = "";
+          return;
+        }
+        const rows = await r.json();
+        list.innerHTML = rows.map((row) =>
+          '<li><button type="button" data-thread="' + escapeAttr(row.thread_id) + '">' +
+          escapeHtml(row.query) + "<small>" + escapeHtml(row.thread_id) + "</small></button></li>"
+        ).join("") || "<li><small>No threads yet</small></li>";
+      } catch {
+        list.innerHTML = "";
+      }
+    }
+
+    async function openThread(threadId) {
+      showBanner("");
+      try {
+        const r = await fetch("/v1/threads/" + encodeURIComponent(threadId), { headers: headers() });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          showBanner(explain(r.status, body));
+          return;
+        }
+        $("thread").value = body.thread_id || threadId;
+        $("query").value = body.query || $("query").value;
+        if (body.comparison) {
+          renderComparison({ thread_id: body.thread_id, comparison: body.comparison, run: {} }, null);
+        } else {
+          $("board").innerHTML = '<div class="empty"><strong>Thread is empty.</strong> Run a comparison to fill it.</div>';
+        }
+      } catch {
+        showBanner("API unreachable. Is the server running?");
+      }
+    }
+
+    $("run").addEventListener("click", runComparison);
+    $("threads").addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-thread]");
+      if (button) openThread(button.getAttribute("data-thread"));
+    });
+
+    ready();
+    loadThreads();
+  </script>
+</body>
+</html>

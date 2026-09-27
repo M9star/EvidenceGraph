@@ -9,6 +9,7 @@ from evidence_graph.tools import (
     FetchedPage,
     ReliableToolkit,
     SearchHit,
+    ToolPermanentError,
     ToolPolicyError,
     ToolUnavailableError,
     fingerprint_url,
@@ -111,3 +112,25 @@ def test_slow_tool_is_marked_timed_out():
 
     with pytest.raises(ToolUnavailableError, match="timed out"):
         toolkit.search("q", UK)
+
+
+def test_extract_uses_the_model_budget_not_the_http_budget():
+    inner = ScriptedToolkit()
+    inner.sleeps = 0.04
+    toolkit = _wrap(inner, tool_timeout_s=0.01, extract_timeout_s=1.0, max_retries=0)
+
+    assert toolkit.extract(PAGE, UK) == []
+
+
+def test_permanent_errors_are_not_retried():
+    class PdfToolkit(ScriptedToolkit):
+        def fetch(self, url, country):
+            self.fetches += 1
+            raise ToolPermanentError("unsupported content type")
+
+    inner = PdfToolkit()
+    toolkit = _wrap(inner, max_retries=2, retry_backoff_s=0)
+
+    with pytest.raises(ToolPermanentError):
+        toolkit.fetch(PAGE.url, UK)
+    assert inner.fetches == 1

@@ -17,6 +17,7 @@ from evidence_graph.obs.langsmith import configure_langsmith
 from evidence_graph.obs.tracing import configure_tracing, span
 from evidence_graph.tools import ResearchToolkit
 from evidence_graph.tools.factory import build_toolkit
+from evidence_graph.ui import mount_ui
 
 
 class RequestIdMiddleware(BaseHTTPMiddleware):
@@ -69,6 +70,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(compare.router, prefix="/v1")
     app.include_router(threads.router, prefix="/v1")
+    mount_ui(app)
     return app
 
 

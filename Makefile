@@ -1,4 +1,4 @@
-.PHONY: install test test-live lint format run run-live record secrets-check eval
+.PHONY: install test test-live lint format run run-live record secrets-check eval load ship docker
 
 install:
 	uv sync
@@ -36,6 +36,17 @@ record:
 # Golden evals. Same checks as tests/evals; exit 1 if a score falls below the gate.
 eval:
 	uv run python -m evidence_graph.evals
+
+# Offline fixture load test. Exit 1 if p95 or error rate misses the budget.
+load:
+	uv run python -m evidence_graph.ship.load
+
+# Go / no-go: unit tests, then readiness + load + evals + Docker file checks.
+ship: test
+	uv run python -m evidence_graph.ship
+
+docker:
+	docker compose up --build
 
 # Fail if a tracked file looks like a secret. Run before you push.
 secrets-check:
