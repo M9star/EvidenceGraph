@@ -4,6 +4,8 @@ version = "0.1.0"
 description = "Cited, fault-tolerant multi-agent research with LangGraph"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Mausam Gurung" }]
 dependencies = [
     "fastapi>=0.115",
     "httpx>=0.27",
@@ -15,6 +17,17 @@ dependencies = [
     "uvicorn[standard]>=0.30",
     "pyjwt>=2.9",
 ]
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/M9star/EvidenceGraph"
+Repository = "https://github.com/M9star/EvidenceGraph"
+Issues = "https://github.com/M9star/EvidenceGraph/issues"
 
 [project.optional-dependencies]
 postgres = [

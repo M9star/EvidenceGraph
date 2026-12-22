@@ -5,7 +5,12 @@ import pytest
 from evidence_graph.llm import ModelError
 from evidence_graph.state import CountryCode
 from evidence_graph.tools import FetchedPage, ToolUnavailableError
-from evidence_graph.tools.llm_extract import EXTRACTION_SCHEMA, LlmExtractor
+from evidence_graph.tools.llm_extract import (
+    ENGLISH_SCHEMA,
+    EXTRACTION_SCHEMA,
+    LlmExtractor,
+    summary_needs_english,
+)
 
 PAGE = FetchedPage(
     url="https://www.gov.uk/grant",
@@ -75,6 +80,78 @@ def test_page_text_sent_to_the_model_is_capped():
 
     assert "x" * 1_000 in model.calls[0]["user"]
     assert "x" * 1_001 not in model.calls[0]["user"]
+
+
+class SequenceModel:
+    def __init__(self, responses: list[dict]) -> None:
+        self.responses = list(responses)
+        self.calls: list[dict] = []
+
+    def generate_json(self, system, user, schema):
+        self.calls.append({"system": system, "user": user, "schema": schema})
+        return self.responses.pop(0)
+
+
+def test_french_summary_is_rewritten_in_english_and_quotes_stay_verbatim():
+    quote = "La prime est une aide relevant du dispositif des certificats d'économies d'énergie."
+    model = SequenceModel(
+        [
+            {
+                "incentives": [
+                    {
+                        "name": "Coup de pouce Véhicules électriques",
+                        "benefit": "bonification différenciée selon les revenus",
+                        "eligibility": ["ménages en situation de précarité énergétique"],
+                        "quotes": [quote],
+                    }
+                ]
+            },
+            {
+                "incentives": [
+                    {
+                        "name": "Electric vehicle bonus (coup de pouce)",
+                        "benefit": "bonus that varies by household income",
+                        "eligibility": ["households in energy poverty"],
+                    }
+                ]
+            },
+        ]
+    )
+
+    records = LlmExtractor(model).extract(PAGE, CountryCode.FR)
+
+    assert records[0].name == "Electric vehicle bonus (coup de pouce)"
+    assert records[0].benefit == "bonus that varies by household income"
+    assert records[0].eligibility == ["households in energy poverty"]
+    assert records[0].citations[0].quote == quote
+    assert model.calls[1]["schema"] is ENGLISH_SCHEMA
+
+
+def test_english_summary_does_not_ask_for_a_second_pass():
+    model = FakeModel(
+        {
+            "incentives": [
+                {
+                    "name": "Band 1",
+                    "benefit": "Maximum discount of £3,750",
+                    "eligibility": ["Band 1 car"],
+                    "quotes": ["Band 1 is £3,750."],
+                }
+            ]
+        }
+    )
+
+    LlmExtractor(model).extract(PAGE, CountryCode.UK)
+
+    assert len(model.calls) == 1
+
+
+def test_source_language_detector_flags_french_and_german_summaries():
+    assert summary_needs_english("Coup de pouce", "aide", ["ménages modestes"])
+    assert summary_needs_english("E-Auto Förderung", "between 1500 and 6000 Euro", ["oder"])
+    assert not summary_needs_english(
+        "Band 1 Discount", "Maximum discount of £3,750", ["Band 1 car"]
+    )
 
 
 def test_model_errors_become_tool_unavailable():

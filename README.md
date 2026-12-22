@@ -12,15 +12,14 @@ The first use case:
 > Search official government or trusted sources for each country, extract the eligibility
 > rules and benefits, and return one consolidated comparison with citations.
 
-This is a learning project with a production bar. The goal is not a demo. The goal is to be
-able to answer, with running code and tests, every question in
-[`docs/00-roadmap.md`](docs/00-roadmap.md).
+This is a learning project with a production bar: the goal is not a demo, but working
+code, automated tests, evaluation gates, and observable behavior.
 
 ## Status
 
-**Week 6 done.** The project ships: Docker image, a thin comparison desk at `/`, an
-offline load test, and a go / no-go gate (`make ship`). Every run is still traced and
-billed. Golden evals sit next to the unit tests. LangSmith and OTLP export stay opt-in.
+The project includes a Docker image, a thin comparison desk at `/`, an offline load test,
+and a go / no-go ship gate (`make ship`). Every run is traced and billed. Golden evals
+run alongside unit tests, while LangSmith and OTLP export remain opt-in.
 
 ## Quick start
 
@@ -56,7 +55,10 @@ curl -s -X POST localhost:8000/v1/comparisons \
 ```
 
 ```bash
-export EVIDENCEGRAPH_JWT_SECRET=changeme
+cp .env.example .env
+# Put a strong random value in EVIDENCEGRAPH_JWT_SECRET, for example:
+openssl rand -hex 32
+# Add that value to .env (the file is gitignored), then:
 docker compose up --build
 docker compose exec api python -m evidence_graph.auth --user local --role researcher
 ```
@@ -106,25 +108,20 @@ The dependency direction is one way: `api → graph → tools → (llm, state)`.
 api and graph. `evals` consume the graph; they are not imported by it. The graph never
 imports FastAPI or parses JWTs. Tools never decide the final answer.
 
-## Learning notebook
+## Public documentation
 
-These notes live in a local, untracked `docs/` folder and are not part of the repository.
+The repository is designed to be understandable from the source and this README. Local
+personal learning notebooks under `docs/` and `notes/` are intentionally excluded from
+public clones and may contain machine-specific or incident context.
 
-| Doc | Topic |
-|---|---|
-| [00-roadmap](docs/00-roadmap.md) | What is done, what is next, week by week |
-| [01-problem](docs/01-problem.md) | Problem, scope, non-goals, success criteria |
-| [02-architecture](docs/02-architecture.md) | Principles, layers, dependency rules |
-| [03-langgraph](docs/03-langgraph.md) | LangGraph, StateGraph, Send, checkpointers |
-| [04-state](docs/04-state.md) | Typed state, Pydantic, reducers |
-| [05-map-reduce](docs/05-map-reduce.md) | Why this agentic pattern, and what we rejected |
-| [06-tools](docs/06-tools.md) | Tool contracts, allowlists, fixtures |
-| [07-reliability](docs/07-reliability.md) | Failure isolation, loops, timeouts, fallbacks |
-| [08-auth](docs/08-auth.md) | Authentication, authorization, multi-user history |
-| [09-observability](docs/09-observability.md) | Tracing, tokens, latency, cost |
-| [10-evaluation](docs/10-evaluation.md) | Tests vs evals, goldens, CI gates |
-| [11-stack](docs/11-stack.md) | FastAPI, uv, pytest, ruff, pydantic-settings |
-| [12-ship](docs/12-ship.md) | Docker, UI, load test, runbook, go / no-go |
+Contributing, security, and conduct policies are in `CONTRIBUTING.md`, `SECURITY.md`, and
+`CODE_OF_CONDUCT.md`.
 
-Every technology in these docs answers four questions: **What is it? Why do we need it? What
-problem does it solve? What happens if we don't use it?**
+### Data and fixture policy
+
+- `.env` and private keys stay local and must never be committed.
+- The default fixture and replay modes do not require live API credentials.
+- Recorded fixtures are dated replay snapshots, not live or guaranteed-current legal advice.
+- Thread and comparison data may contain user IDs, prompts, citations, and generated output.
+  Operators should provide an appropriate retention and deletion policy before exposing persistence.
+- LangSmith and OTLP export are opt-in; enable them only with the required privacy and telemetry controls.

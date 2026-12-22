@@ -13,3 +13,10 @@ dist
 build
 .cursor
 .github
+.vscode
+.idea
+.DS_Store
+*.log
+.coverage
+coverage.xml
+htmlcov/

@@ -4,7 +4,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      EVIDENCEGRAPH_JWT_SECRET: ${EVIDENCEGRAPH_JWT_SECRET:-changeme}
+      EVIDENCEGRAPH_JWT_SECRET: ${EVIDENCEGRAPH_JWT_SECRET:?Set EVIDENCEGRAPH_JWT_SECRET in .env}
       EVIDENCEGRAPH_TOOL_MODE: ${EVIDENCEGRAPH_TOOL_MODE:-fixture}
     healthcheck:
       test:
@@ -25,11 +25,4 @@ services:
     environment:
       POSTGRES_DB: evidencegraph
       POSTGRES_USER: evidencegraph
-      POSTGRES_PASSWORD: evidencegraph
-    ports:
-      - "5432:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U evidencegraph"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}

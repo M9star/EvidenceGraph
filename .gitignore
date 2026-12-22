@@ -7,6 +7,20 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+.coverage
+coverage.xml
+htmlcov/
+*.log
+
+# macOS and editor/IDE junk
+.DS_Store
+.AppleDouble
+.LSOverride
+.vscode/
+.idea/
+.cursor/
+*.swp
+*.swo
 
 # Secrets and local settings. Never commit these.
 # .env.example is the public template and stays tracked.

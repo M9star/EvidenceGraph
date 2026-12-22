@@ -144,6 +144,15 @@ def check_docker_artifacts(root: Path | None = None) -> Check:
             problems.append("Dockerfile copies .env")
     if not compose:
         problems.append("docker-compose.yml missing")
+    else:
+        if "EVIDENCEGRAPH_JWT_SECRET:-" in compose or "changeme" in compose:
+            problems.append("Compose has a weak JWT secret default")
+        if "POSTGRES_PASSWORD: evidencegraph" in compose:
+            problems.append("Compose has a fixed PostgreSQL password")
+        if '"5432:5432"' in compose:
+            problems.append("Compose exposes PostgreSQL on the host")
+        if "tvly-" in compose or "lsv2_" in compose:
+            problems.append("Compose contains a real-looking API key")
     return Check("docker", not problems, "; ".join(problems) or "Dockerfile and compose present")
 
 
